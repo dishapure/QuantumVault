@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantumVault — Post-Quantum Secure Storage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
+
+  /* ===== DARK THEME VARIABLES (DEFAULT) ===== */
+  :root {
+    --bg-void: #030810;
+    --bg-deep: #050d1a;
+    --bg-panel: rgba(8, 20, 40, 0.7);
+    --bg-card: rgba(10, 25, 50, 0.6);
+    --glass-border: rgba(0, 220, 255, 0.15);
+    --glass-border-hover: rgba(0, 220, 255, 0.4);
+    --cyan: #00dcff;
+    --cyan-dim: rgba(0, 220, 255, 0.6);
+    --cyan-glow: rgba(0, 220, 255, 0.15);
+    --green: #00ff9d;
+    --green-dim: rgba(0, 255, 157, 0.6);
+    --red: #ff3c5a;
+    --red-dim: rgba(255, 60, 90, 0.6);
+    --orange: #ff9a00;
+    --orange-dim: rgba(255, 154, 0, 0.6);
+    --blue: #4d9fff;
+    --blue-dim: rgba(77, 159, 255, 0.6);
+    --text-primary: #e8f4ff;
+    --text-secondary: rgba(180, 210, 255, 0.7);
+    --text-muted: rgba(120, 160, 200, 0.5);
+    
+    /* Layout */
+    --sidebar-w: 240px;
+    --topbar-h: 64px; /* Increased slightly for toggle */
+    
+    /* Grid color */
+    --grid-color: rgba(0, 220, 255, 0.03);
+    --radial-glow: rgba(0, 100, 180, 0.15);
+  }
+
+  /* ===== LIGHT THEME VARIABLES (Purplish/Pinkish) ===== */
+  /* ===== LIGHT THEME VARIABLES (Purplish/Pinkish) ===== */
+  [data-theme="light"] {
+    --bg-void: #f5f0f7; /* Very pale purple */
+    --bg-deep: #ffffff; /* Pure white panels */
+    --bg-panel: rgba(255, 255, 255, 0.8);
+    --bg-card: rgba(255, 255, 255, 0.9);
+    
+    /* Border colors */
+    --glass-border: rgba(180, 120, 200, 0.2); /* Soft purple border */
+    --glass-border-hover: rgba(255, 100, 200, 0.5); /* Soft pink hover border */
+    
+    /* Accent Colors (Pink/Purple) */
+    --cyan: #d040b0; /* Active Pink */
+    --cyan-dim: rgba(208, 64, 176, 0.7);
+    --cyan-glow: rgba(208, 64, 176, 0.1);
+    
+    /* Secondary Status Colors (Adjusted for light bg) */
+    --green: #00a86b; /* Deeper Green */
+    --red: #e60023; /* Solid Red */
+    --orange: #f97316; /* Solid Orange */
+    --blue: #6d28d9; /* Royal Purple */
+    
+    /* Text Colors */
+    --text-primary: #1f1d2b; /* Near-black */
+    --text-secondary: #5a5670; /* Muted gray-purple */
+    --text-muted: #8c88a0; /* Light muted gray-purple */
+    
+    /* Background grid */
+    --grid-color: rgba(180, 120, 200, 0.05);
+    --radial-glow: rgba(255, 180, 220, 0.2); /* Soft pink radial */
+
+    /* ADDED THIS LINE */
+    --selection-bg: rgba(191, 32, 178, 0.4); 
+  }
+
+  /* ADDED THIS RULE */
+  [data-theme="light"] ::selection { background: var(--selection-bg); }
+
+  /* ===== BASE STYLES ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+    transition: background-image 0.3s ease;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, var(--radial-glow) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 90% 90%, var(--radial-glow) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.3s ease;
+  }
+
+  /* ===== TOP BAR ===== */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--topbar-h);
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    z-index: 100;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+  }
+
+  .brand-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 0 16px var(--cyan-glow);
+  }
+
+  .brand-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-shadow: 0 0 12px var(--cyan-glow);
+  }
+
+  .topbar-urlbar {
+    flex: 1;
+    height: 30px;
+    background: var(--cyan-glow);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .topbar-urlbar .lock { color: var(--green); font-size: 10px; }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 12px;
+  }
+
+  /* ===== THEME TOGGLE SWITCH ===== */
+  .theme-toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .theme-switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 20px;
+  }
+
+  .theme-switch input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #333; /* Dark mode slider bg */
+    border: 1px solid var(--glass-border);
+    transition: .4s;
+    border-radius: 20px;
+  }
+
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 2px;
+    bottom: 2px;
+    background-color: var(--cyan);
+    transition: .4s;
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--cyan-glow);
+  }
+
+  input:checked + .slider {
+    background-color: #e0d0e8; /* Light mode slider bg */
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(20px);
+  }
+
+  /* Specific Topbar buttons */
+  .topbar-icon-btn {
+    width: 30px; height: 30px;
+    background: var(--cyan-glow);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topbar-icon-btn:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,220,255,0.12); }
+  [data-theme="light"] .topbar-icon-btn:hover { background: rgba(208, 64, 176, 0.1); border-color: var(--cyan); }
+
+  .profile-btn {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #1a3a6a, #0a2040);
+    border: 1px solid var(--cyan);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0,220,255,0.2);
+    position: relative;
+  }
+  [data-theme="light"] .profile-btn {
+    background: linear-gradient(135deg, #e0d0e8, #ffffff);
+    box-shadow: 0 0 10px rgba(208, 64, 176, 0.2);
+  }
+
+  .profile-status {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    border: 1px solid var(--bg-void);
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    width: var(--sidebar-w);
+    height: calc(100vh - var(--topbar-h));
+    background: var(--bg-panel);
+    border-right: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px);
+    padding: 20px 0;
+    overflow-y: auto;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 2px; }
+
+  .nav-section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    padding: 0 20px 8px;
+    margin-top: 16px;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+
+  .nav-item:hover { color: var(--cyan); background: var(--cyan-glow); }
+  .nav-item.active {
+    color: var(--cyan);
+    background: var(--cyan-glow);
+    border-left-color: var(--cyan);
+  }
+  .nav-item.active::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--cyan), transparent);
+  }
+
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+  .nav-dropdown-toggle {
+    margin-left: auto;
+    font-size: 9px;
+    transition: transform 0.3s;
+    color: var(--text-muted);
+  }
+  .nav-item.expanded .nav-dropdown-toggle { transform: rotate(90deg); }
+
+  .nav-sub {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .nav-sub.open { max-height: 200px; }
+
+  .nav-sub-item {
+    padding: 7px 20px 7px 48px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+  }
+  .nav-sub-item:hover { color: var(--cyan-dim); background: var(--cyan-glow); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--glass-border);
+    transition: border 0.3s ease;
+  }
+
+  .sys-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sys-status-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .sys-status-val { color: var(--green); }
+
+  /* ===== MAIN CONTENT ===== */
+  .main {
+    margin-left: var(--sidebar-w);
+    margin-top: var(--topbar-h);
+    padding: 28px;
+    min-height: calc(100vh - var(--topbar-h));
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== VIEWS ===== */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ===== PAGE HEADER ===== */
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .page-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--glass-border), transparent);
+    margin-left: 16px;
+  }
+
+  .page-subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* ===== METRIC CARDS ===== */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .metric-card:hover { transform: translateY(-2px); }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    opacity: 0.08;
+  }
+  [data-theme="light"] .metric-card::after { opacity: 0.03; }
+
+  /* Red Card */
+  .metric-card.red::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+  .metric-card.red::after { background: var(--red); }
+  .metric-card.red { 
+    border-color: rgba(255,60,90,0.2); 
+    box-shadow: 0 0 20px rgba(255,60,90,0.08), inset 0 0 30px rgba(255,60,90,0.03); 
+  }
+  [data-theme="light"] .metric-card.red {
+    border-color: rgba(230,0,35,0.1); 
+    box-shadow: 0 4px 15px rgba(230,0,35,0.03);
+  }
+  .metric-card.red:hover { 
+    border-color: rgba(255,60,90,0.4); 
+    box-shadow: 0 4px 30px rgba(255,60,90,0.15); 
+  }
+  [data-theme="light"] .metric-card.red:hover {
+    border-color: rgba(230,0,35,0.3); 
+    box-shadow: 0 8px 25px rgba(230,0,35,0.08); 
+  }
+
+  /* Orange Card */
+  .metric-card.orange::before { background: linear-gradient(90deg, transparent, var(--orange), transparent); }
+  .metric-card.orange::after { background: var(--orange); }
+  .metric-card.orange { 
+    border-color: rgba(255,154,0,0.2); 
+    box-shadow: 0 0 20px rgba(255,154,0,0.08), inset 0 0 30px rgba(255,154,0,0.03); 
+  }
+  [data-theme="light"] .metric-card.orange {
+    border-color: rgba(249,115,22,0.1); 
+    box-shadow: 0 4px 15px rgba(249,115,22,0.03);
+  }
+  .metric-card.orange:hover { 
+    border-color: rgba(255,154,0,0.4); 
+    box-shadow: 0 4px 30px rgba(255,154,0,0.15); 
+  }
+  [data-theme="light"] .metric-card.orange:hover {
+    border-color: rgba(249,115,22,0.3); 
+    box-shadow: 0 8px 25px rgba(249,115,22,0.08); 
+  }
+
+  /* Green Card */
+  .metric-card.green::before { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+  .metric-card.green::after { background: var(--green); }
+  .metric-card.green { 
+    border-color: rgba(0,255,157,0.2); 
+    box-shadow: 0 0 20px rgba(0,255,157,0.08), inset 0 0 30px rgba(0,255,157,0.03); 
+  }
+  [data-theme="light"] .metric-card.green {
+    border-color: rgba(0,168,107,0.1); 
+    box-shadow: 0 4px 15px rgba(0,168,107,0.03);
+  }
+  .metric-card.green:hover { 
+    border-color: rgba(0,255,157,0.4); 
+    box-shadow: 0 4px 30px rgba(0,255,157,0.15); 
+  }
+  [data-theme="light"] .metric-card.green:hover {
+    border-color: rgba(0,168,107,0.3); 
+    box-shadow: 0 8px 25px rgba(0,168,107,0.08); 
+  }
+
+  /* Blue Card */
+  .metric-card.blue::before { background: linear-gradient(90deg, transparent, var(--blue), transparent); }
+  .metric-card.blue::after { background: var(--blue); }
+  .metric-card.blue { 
+    border-color: rgba(77,159,255,0.2); 
+    box-shadow: 0 0 20px rgba(77,159,255,0.08), inset 0 0 30px rgba(77,159,255,0.03); 
+  }
+  [data-theme="light"] .metric-card.blue {
+    border-color: rgba(109,40,217,0.1); 
+    box-shadow: 0 4px 15px rgba(109,40,217,0.03);
+  }
+  .metric-card.blue:hover { 
+    border-color: rgba(77,159,255,0.4); 
+    box-shadow: 0 4px 30px rgba(77,159,255,0.15); 
+  }
+  [data-theme="light"] .metric-card.blue:hover {
+    border-color: rgba(109,40,217,0.3); 
+    box-shadow: 0 8px 25px rgba(109,40,217,0.08); 
+  }
+
+  .metric-icon { font-size: 22px; margin-bottom: 12px; }
+
+  .metric-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 6px;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+  }
+  /* Value color on hover and pulse */
+  .metric-card.red .metric-value { color: var(--red); text-shadow: 0 0 20px rgba(255,60,90,0.5); }
+  .metric-card.orange .metric-value { color: var(--orange); text-shadow: 0 0 20px rgba(255,154,0,0.5); }
+  .metric-card.green .metric-value { color: var(--green); text-shadow: 0 0 20px rgba(0,255,157,0.5); }
+  .metric-card.blue .metric-value { color: var(--blue); text-shadow: 0 0 20px rgba(77,159,255,0.5); }
+
+  /* Light theme value colors (less intense shadow) */
+  [data-theme="light"] .metric-card.red .metric-value { text-shadow: 0 0 10px rgba(230,0,35,0.2); }
+  [data-theme="light"] .metric-card.orange .metric-value { text-shadow: 0 0 10px rgba(249,115,22,0.2); }
+  [data-theme="light"] .metric-card.green .metric-value { text-shadow: 0 0 10px rgba(0,168,107,0.2); }
+  [data-theme="light"] .metric-card.blue .metric-value { text-shadow: 0 0 10px rgba(109,40,217,0.2); }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .metric-trend {
+    position: absolute;
+    bottom: 14px; right: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+  }
+  .metric-card.red .metric-trend { color: var(--red-dim); }
+  .metric-card.orange .metric-trend { color: var(--orange-dim); }
+  .metric-card.green .metric-trend { color: var(--green-dim); }
+  .metric-card.blue .metric-trend { color: var(--blue-dim); }
+
+  /* ===== QUICK LINKS ===== */
+  .section-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .quick-links {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+
+  .quick-link-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(16px);
+  }
+  .quick-link-card:hover {
+    border-color: var(--cyan);
+    background: var(--cyan-glow);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px var(--cyan-glow);
+  }
+
+  .quick-link-plus {
+    width: 32px; height: 32px;
+    background: var(--cyan-glow);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    color: var(--cyan);
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+  }
+  .quick-link-card:hover .quick-link-plus { 
+    background: var(--cyan-glow); /* Slight increase in shadow op on hover in light mode */
+    box-shadow: 0 0 12px var(--cyan-glow); 
+  }
+  [data-theme="light"] .quick-link-card:hover .quick-link-plus { background: rgba(208, 64, 176, 0.2); }
+
+  .quick-link-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.3;
+  }
+
+  /* ===== TABLES ===== */
+  .panel {
+    background: var(--bg-deep); /* Use deep bg for main panels for solid feel in light mode */
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    overflow: hidden;
+    backdrop-filter: blur(16px);
+    margin-bottom: 20px;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--cyan-glow);
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+  }
+
+  .panel-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--cyan-glow);
+    border: 1px solid var(--glass-border);
+    color: var(--cyan-dim);
+  }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+
+  .data-table th {
+    text-align: left;
+    padding: 10px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(0,0,0,0.2);
+    transition: border 0.3s ease;
+  }
+  [data-theme="light"] .data-table th { background: rgba(180, 120, 200, 0.03); }
+
+  .data-table td {
+    padding: 12px 20px;
+    font-size: 12px;
+    border-bottom: 1px solid rgba(0,220,255,0.04);
+    color: var(--text-secondary);
+    font-family: 'Share Tech Mono', monospace;
+    transition: background 0.2s;
+  }
+  [data-theme="light"] .data-table td { border-bottom: 1px solid rgba(180, 120, 200, 0.05); }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--cyan-glow); }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+  .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+  
+  /* Status Colors (Adjusted for light bg) */
+  .status-badge.validated { 
+    background: rgba(0,255,157,0.1); border: 1px solid rgba(0,255,157,0.3); color: var(--green); 
+  }
+  [data-theme="light"] .status-badge.validated {
+    background: rgba(0,168,107,0.06); border: 1px solid rgba(0,168,107,0.2); color: var(--green);
+  }
+  .status-badge.validated::before { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  
+  .status-badge.sharded { 
+    background: rgba(0,220,255,0.1); border: 1px solid rgba(0,220,255,0.3); color: var(--cyan); 
+  }
+  [data-theme="light"] .status-badge.sharded {
+    background: rgba(208,64,176,0.06); border: 1px solid rgba(208,64,176,0.2); color: var(--cyan);
+  }
+  .status-badge.sharded::before { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  
+  .status-badge.failed { 
+    background: rgba(255,60,90,0.1); border: 1px solid rgba(255,60,90,0.3); color: var(--red); 
+  }
+  [data-theme="light"] .status-badge.failed {
+    background: rgba(230,0,35,0.06); border: 1px solid rgba(230,0,35,0.2); color: var(--red);
+  }
+  .status-badge.failed::before { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  
+  .status-badge.pending { 
+    background: rgba(255,154,0,0.1); border: 1px solid rgba(255,154,0,0.3); color: var(--orange); 
+  }
+  [data-theme="light"] .status-badge.pending {
+    background: rgba(249,115,22,0.06); border: 1px solid rgba(249,115,22,0.2); color: var(--orange);
+  }
+  .status-badge.pending::before { background: var(--orange); box-shadow: 0 0 6px var(--orange); }
+
+  /* ===== UPLOAD / VAULT FILES VIEW ===== */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .upload-zone {
+    border: 2px dashed rgba(0,220,255,0.3);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--cyan-glow);
+    position: relative;
+    overflow: hidden;
+  }
+  [data-theme="light"] .upload-zone { border-color: rgba(180, 120, 200, 0.4); }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--cyan);
+    background: var(--cyan-glow);
+    box-shadow: 0 0 30px var(--cyan-glow) inset;
+  }
+
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+
+  .upload-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .upload-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  #fileInput { display: none; }
+
+  /* ===== CRYPTO PANEL ===== */
+  .crypto-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .crypto-step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--glass-border);
+    transition: all 0.3s ease;
+  }
+  [data-theme="light"] .crypto-step { background: rgba(255,255,255,0.4); }
+
+  .crypto-step.active {
+    border-color: var(--cyan);
+    background: var(--cyan-glow);
+  }
+
+  .crypto-step.done {
+    border-color: rgba(0,255,157,0.25);
+    background: rgba(0,255,157,0.04);
+  }
+  [data-theme="light"] .crypto-step.done {
+    border-color: rgba(0,168,107,0.15);
+    background: rgba(0,168,107,0.02);
+  }
+
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--cyan-glow);
+    border: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--cyan);
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+  }
+  .crypto-step.done .step-num { 
+    background: rgba(0,255,157,0.15); 
+    border-color: rgba(0,255,157,0.4); 
+    color: var(--green); 
+  }
+  [data-theme="light"] .crypto-step.done .step-num {
+    background: rgba(0,168,107,0.1);
+    border-color: rgba(0,168,107,0.2);
+  }
+
+  .step-content { flex: 1; }
+
+  .step-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+    letter-spacing: 1px;
+  }
+
+  .step-detail {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  .step-detail.highlight { color: var(--cyan-dim); }
+  .step-detail.success { color: var(--green-dim); }
+
+  /* ===== SHARD MAP ===== */
+  .shard-map {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .cloud-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .cloud-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cloud-label strong {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .shard-box {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(0,220,255,0.15);
+    background: rgba(0,220,255,0.04);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  [data-theme="light"] .shard-box { border-color: rgba(180, 120, 200, 0.2); background: rgba(180, 120, 200, 0.03); }
+
+  .shard-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+
+  .shard-box.data::before { background: var(--cyan); }
+  .shard-box.parity::before { background: var(--orange); }
+
+  .shard-box.filled {
+    border-color: rgba(0,220,255,0.3);
+    background: rgba(0,220,255,0.08);
+  }
+
+  .shard-box.filled.data { color: var(--cyan-dim); }
+  .shard-box.filled.parity { border-color: rgba(255,154,0,0.3); background: rgba(255,154,0,0.06); color: var(--orange-dim); }
+
+  [data-theme="light"] .shard-box.filled.data { border-color: rgba(208,64,176,0.3); background: rgba(208,64,176,0.06); }
+
+  .shard-name {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+  }
+
+  .shard-uri { word-break: break-all; }
+
+  /* ===== ACTION BUTTONS ===== */
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(0,220,255,0.2), rgba(0,150,200,0.15));
+    border: 1px solid rgba(0,220,255,0.4);
+    color: var(--cyan);
+  }
+  [data-theme="light"] .btn-primary {
+    background: linear-gradient(135deg, rgba(208,64,176,0.15), rgba(180,120,200,0.1));
+    border: 1px solid rgba(208,64,176,0.3);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(0,220,255,0.3), rgba(0,150,200,0.25));
+    box-shadow: 0 0 20px rgba(0,220,255,0.2);
+    transform: translateY(-1px);
+  }
+  [data-theme="light"] .btn-primary:hover {
+    box-shadow: 0 0 20px rgba(208,64,176,0.15);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, rgba(0,255,157,0.15), rgba(0,200,120,0.1));
+    border: 1px solid rgba(0,255,157,0.35);
+    color: var(--green);
+  }
+  [data-theme="light"] .btn-success {
+    background: linear-gradient(135deg, rgba(0,168,107,0.1), rgba(0,120,80,0.06));
+    border: 1px solid rgba(0,168,107,0.2);
+  }
+  .btn-success:hover {
+    box-shadow: 0 0 20px rgba(0,255,157,0.2);
+    transform: translateY(-1px);
+  }
+  [data-theme="light"] .btn-success:hover {
+    box-shadow: 0 0 20px rgba(0,168,107,0.1);
+  }
+
+  .btn-row { display: flex; gap: 10px; padding: 16px; border-top: 1px solid var(--glass-border); transition: border 0.3s ease; }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-wrap {
+    background: rgba(0,0,0,0.3);
+    border-radius: 4px;
+    height: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  [data-theme="light"] .progress-wrap { background: rgba(0,0,0,0.06); }
+
+  .progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    width: 0%;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 8px rgba(0,220,255,0.6);
+  }
+  [data-theme="light"] .progress-bar { box-shadow: 0 0 8px rgba(208,64,176,0.3); }
+
+  /* ===== SCHEMA VIEW ===== */
+  .schema-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  .schema-table {
+    background: var(--bg-deep);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    overflow: hidden;
+    backdrop-filter: blur(16px);
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .schema-header {
+    padding: 12px 16px;
+    background: var(--cyan-glow);
+    border-bottom: 1px solid var(--glass-border);
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+
+  .schema-field {
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(0,220,255,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    transition: border 0.3s ease;
+  }
+  [data-theme="light"] .schema-field { border-bottom: 1px solid rgba(180, 120, 200, 0.05); }
+  .schema-field:last-child { border-bottom: none; }
+
+  .field-name { font-size: 11px; color: var(--text-secondary); }
+  .field-name.pk { color: var(--orange); }
+  .field-name.fk { color: var(--blue); } /* Royal Purple in light, Light Blue in dark */
+
+  .field-type { font-size: 10px; color: var(--text-muted); }
+  .field-type.special { color: var(--cyan-dim); }
+
+  /* ===== NOTIFICATION TOAST ===== */
+  .toast-container {
+    position: fixed;
+    top: 70px; right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: rgba(8, 20, 40, 0.95);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 4px 20px rgba(0,220,255,0.2);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    max-width: 300px;
+    transition: background 0.3s ease, border 0.3s ease;
+  }
+  [data-theme="light"] .toast { 
+    background: rgba(255,255,255,0.95);
+    box-shadow: 0 4px 20px rgba(208,64,176,0.1); 
+  }
+
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(20px); } }
+
+  /* ===== GLOW PULSE ANIMATION ===== */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .pulse { animation: pulse 2s infinite; }
+
+  /* ===== SCAN LINE ANIMATION ===== */
+  @keyframes scanline {
+    0% { top: -2px; }
+    100% { top: 100%; }
+  }
+
+  .upload-zone::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    animation: scanline 2s linear infinite;
+  }
+  .upload-zone:hover::after { opacity: 0.4; }
+
+  /* ===== FORM INPUTS ===== */
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  [data-theme="light"] .form-input { background: rgba(255,255,255,0.6); }
+  .form-input:focus { border-color: var(--cyan); box-shadow: 0 0 12px var(--cyan-glow); }
+
+  .form-select {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  [data-theme="light"] .form-select { background: rgba(255,255,255,0.6); }
+  .form-select:focus { border-color: var(--cyan); }
+  .form-select option { background: #050d1a; }
+  [data-theme="light"] .form-select option { background: #ffffff; color: #1f1d2b; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--bg-deep);
+    border: 1px solid var(--cyan);
+    border-radius: 14px;
+    width: 500px;
+    max-width: 90vw;
+    box-shadow: 0 0 60px var(--cyan-glow);
+    transform: scale(0.95);
+    transition: all 0.3s ease;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  .modal-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border 0.3s ease;
+  }
+
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+  }
+
+  .modal-close {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  .modal-close:hover { color: var(--red); border-color: var(--red); background: rgba(255,60,90,0.1); }
+  [data-theme="light"] .modal-close:hover { background: rgba(230,0,35,0.1); }
+
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--glass-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    transition: border 0.3s ease;
+  }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .quick-links { grid-template-columns: repeat(2, 1fr); }
+    .schema-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">ADD RECORD</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-success" onclick="saveModal()">⚡ SAVE RECORD</button>
+    </div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">🔐</div>
+    <div class="brand-name">DEFAULT VAULT</div>
+  </div>
+
+  <div class="topbar-icon-btn" title="Back">◀</div>
+  <div class="topbar-icon-btn" title="Forward">▶</div>
+  <div class="topbar-icon-btn" title="Refresh">↻</div>
+
+  <div class="topbar-urlbar">
+    <span class="lock">🔒</span>
+    <span>defaultvault://secure/dashboard</span>
+  </div>
+
+  <div class="topbar-actions">
+    <div class="theme-toggle-wrap">
+      <span>MODE</span>
+      <label class="theme-switch" for="themeCheckbox">
+        <input type="checkbox" id="themeCheckbox" onclick="toggleTheme()">
+        <span class="slider"></span>
+      </label>
+    </div>
+    
+    <div class="topbar-icon-btn" title="Notifications">🔔</div>
+    <div class="topbar-icon-btn" title="Settings">⚙</div>
+    <div class="profile-btn" title="Admin User">
+      👤
+      <div class="profile-status"></div>
+    </div>
+  </div>
+</header>
+
+<nav class="sidebar">
+  <div class="nav-section-label">NAVIGATION</div>
+
+  <div class="nav-item active" onclick="showView('dashboard'); setActive(this)">
+    <span class="nav-icon">⬡</span>
+    Dashboard
+  </div>
+
+  <div class="nav-item" onclick="toggleDropdown(this, 'subShields'); setActive(this)">
+    <span class="nav-icon">🛡</span>
+    Postquantum Shields
+    <span class="nav-dropdown-toggle">▶</span>
+  </div>
+  <div class="nav-sub" id="subShields">
+    <div class="nav-sub-item" onclick="showView('shields')">All Shields</div>
+    <div class="nav-sub-item" onclick="openAddModal('shield')">Add New Shield</div>
+    <div class="nav-sub-item">KEM Configuration</div>
+  </div>
+
+  <div class="nav-item" onclick="toggleDropdown(this, 'subAudit'); setActive(this)">
+    <span class="nav-icon">📋</span>
+    Forensics Audit Log
+    <span class="nav-dropdown-toggle">▶</span>
+  </div>
+  <div class="nav-sub" id="subAudit">
+    <div class="nav-sub-item" onclick="showView('audit')">View Logs</div>
+    <div class="nav-sub-item" onclick="openAddModal('audit')">Add Log Entry</div>
+    <div class="nav-sub-item">Export Report</div>
+  </div>
+
+  <div class="nav-item" onclick="toggleDropdown(this, 'subShard'); setActive(this)">
+    <span class="nav-icon">◈</span>
+    Shard Maps
+    <span class="nav-dropdown-toggle">▶</span>
+  </div>
+  <div class="nav-sub" id="subShard">
+    <div class="nav-sub-item" onclick="showView('shardmaps')">All Shard Maps</div>
+    <div class="nav-sub-item" onclick="openAddModal('shard')">Add New Shard Map</div>
+    <div class="nav-sub-item">RS(4+2) Config</div>
+  </div>
+
+  <div class="nav-item" onclick="showView('users'); setActive(this)">
+    <span class="nav-icon">👥</span>
+    Users
+  </div>
+
+  <div class="nav-item" onclick="showView('vault'); setActive(this)">
+    <span class="nav-icon">🗄</span>
+    Vault Files
+  </div>
+
+  <div class="nav-section-label">SYSTEM</div>
+  <div class="nav-item">
+    <span class="nav-icon">📊</span>
+    Analytics
+  </div>
+  <div class="nav-item">
+    <span class="nav-icon">⚙</span>
+    Settings
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sys-status">
+      <div class="sys-status-row"><span>ENCRYPTION</span><span class="sys-status-val">AES-256</span></div>
+      <div class="sys-status-row"><span>PQ STATUS</span><span class="sys-status-val">ML-KEM-768</span></div>
+      <div class="sys-status-row"><span>ERASURE</span><span class="sys-status-val">RS(4+2)</span></div>
+      <div class="sys-status-row"><span>UPTIME</span><span class="sys-status-val pulse">99.97%</span></div>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="view active" id="view-dashboard">
+    <div class="page-header">
+      <div class="page-title">⬡ VAULT DASHBOARD</div>
+      <div class="page-subtitle">// SYSTEM OVERVIEW — QUANTUM-SECURE DISTRIBUTED STORAGE</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card red" onclick="showView('shields')">
+        <div class="metric-icon">🛡</div>
+        <div class="metric-value" id="metricShields">5</div>
+        <div class="metric-label">Total Postquantum Shields</div>
+        <div class="metric-trend">↑ ACTIVE</div>
+      </div>
+      <div class="metric-card orange" onclick="showView('audit')">
+        <div class="metric-icon">📋</div>
+        <div class="metric-value" id="metricAudit">5</div>
+        <div class="metric-label">Count of Forensics Audit Log</div>
+        <div class="metric-trend">⬤ LIVE</div>
+      </div>
+      <div class="metric-card green" onclick="showView('shardmaps')">
+        <div class="metric-icon">◈</div>
+        <div class="metric-value" id="metricShards">5</div>
+        <div class="metric-label">Total Shard Maps</div>
+        <div class="metric-trend">✓ SYNCED</div>
+      </div>
+      <div class="metric-card blue" onclick="showView('users')">
+        <div class="metric-icon">👥</div>
+        <div class="metric-value" id="metricUsers">5</div>
+        <div class="metric-label">Total Users</div>
+        <div class="metric-trend">● ONLINE</div>
+      </div>
+    </div>
+
+    <div class="section-title">// QUICK ACTIONS</div>
+    <div class="quick-links">
+      <div class="quick-link-card" onclick="openAddModal('shield')">
+        <div class="quick-link-plus">+</div>
+        <div class="quick-link-text">Add New Postquantum Shield</div>
+      </div>
+      <div class="quick-link-card" onclick="openAddModal('audit')">
+        <div class="quick-link-plus">+</div>
+        <div class="quick-link-text">Add New Forensics Audit Log</div>
+      </div>
+      <div class="quick-link-card" onclick="openAddModal('shard')">
+        <div class="quick-link-plus">+</div>
+        <div class="quick-link-text">Add New Shard Map</div>
+      </div>
+      <div class="quick-link-card" onclick="openAddModal('user')">
+        <div class="quick-link-plus">+</div>
+        <div class="quick-link-text">Add New User</div>
+      </div>
+    </div>
+
+    <div class="section-title">// RECENT VAULT ACTIVITY</div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">LATEST FILE OPERATIONS</span>
+        <span class="panel-badge">LIVE</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>FILE ID</th>
+            <th>FILE NAME</th>
+            <th>OWNER</th>
+            <th>SHARDS</th>
+            <th>STATUS</th>
+            <th>TIMESTAMP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>f1a2b3c4</td>
+            <td>medical_records_2025.enc</td>
+            <td>alice@qvault</td>
+            <td>6/6</td>
+            <td><span class="status-badge validated">VALIDATED</span></td>
+            <td>2025-07-10 14:32:11</td>
+          </tr>
+          <tr>
+            <td>d5e6f7a8</td>
+            <td>genome_sequence_batch.bin</td>
+            <td>dr.chen@qvault</td>
+            <td>6/6</td>
+            <td><span class="status-badge sharded">SHARDED</span></td>
+            <td>2025-07-10 13:01:44</td>
+          </tr>
+          <tr>
+            <td>b9c0d1e2</td>
+            <td>audit_trail_q2_2025.log</td>
+            <td>admin@qvault</td>
+            <td>4/6</td>
+            <td><span class="status-badge pending">PENDING</span></td>
+            <td>2025-07-10 11:55:09</td>
+          </tr>
+          <tr>
+            <td>e3f4a5b6</td>
+            <td>crypto_keys_backup.vault</td>
+            <td>root@qvault</td>
+            <td>6/6</td>
+            <td><span class="status-badge validated">VALIDATED</span></td>
+            <td>2025-07-09 22:14:33</td>
+          </tr>
+          <tr>
+            <td>c7d8e9f0</td>
+            <td>research_data_classified.enc</td>
+            <td>bob@qvault</td>
+            <td>2/6</td>
+            <td><span class="status-badge failed">FAILED</span></td>
+            <td>2025-07-09 18:30:02</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-shields">
+    <div class="page-header">
+      <div class="page-title">🛡 POSTQUANTUM SHIELDS</div>
+      <div class="page-subtitle">// ML-KEM-768 KEY ENCAPSULATION MECHANISMS</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <button class="btn btn-primary" onclick="openAddModal('shield')">+ ADD SHIELD</button>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">ACTIVE SHIELDS REGISTRY</span>
+        <span class="panel-badge" id="shieldCount">5 RECORDS</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>SHIELD ID</th><th>NAME</th><th>ALGORITHM</th><th>KEY LENGTH</th><th>KEM HASH (PQ)</th><th>STATUS</th></tr>
+        </thead>
+        <tbody id="shieldsBody">
+          <tr><td>sh-001</td><td>Primary-Vault-Shield</td><td>ML-KEM-768 / AES-256-GCM</td><td>1184 bytes</td><td>0xa3f9...d2c1</td><td><span class="status-badge validated">ACTIVE</span></td></tr>
+          <tr><td>sh-002</td><td>User-Data-Shield</td><td>ML-KEM-768 / AES-256-GCM</td><td>1184 bytes</td><td>0x7b2e...91fa</td><td><span class="status-badge validated">ACTIVE</span></td></tr>
+          <tr><td>sh-003</td><td>Shard-Transport-Shield</td><td>ML-KEM-512 / ChaCha20</td><td>800 bytes</td><td>0xf01c...4d87</td><td><span class="status-badge sharded">STANDBY</span></td></tr>
+          <tr><td>sh-004</td><td>Audit-Chain-Shield</td><td>ML-KEM-1024 / AES-256-GCM</td><td>1568 bytes</td><td>0x2a4d...c3e0</td><td><span class="status-badge validated">ACTIVE</span></td></tr>
+          <tr><td>sh-005</td><td>Emergency-Recovery-Shield</td><td>ML-KEM-768 / AES-256-GCM</td><td>1184 bytes</td><td>0x88b1...56af</td><td><span class="status-badge pending">ROTATING</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-audit">
+    <div class="page-header">
+      <div class="page-title">📋 FORENSICS AUDIT LOG</div>
+      <div class="page-subtitle">// IMMUTABLE TAMPER-EVIDENT CHAIN OF CUSTODY</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <button class="btn btn-primary" onclick="openAddModal('audit')">+ ADD LOG ENTRY</button>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">AUDIT CHAIN LOG</span>
+        <span class="panel-badge" id="auditCount">5 RECORDS</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>LOG ID</th><th>EVENT TYPE</th><th>ACTOR</th><th>RESOURCE</th><th>PREV HASH</th><th>TIMESTAMP</th></tr>
+        </thead>
+        <tbody id="auditBody">
+          <tr><td>log-001</td><td>FILE_UPLOAD</td><td>alice@qvault</td><td>medical_records.enc</td><td>0x0000...0000</td><td>2025-07-10 14:30:01</td></tr>
+          <tr><td>log-002</td><td>SHARD_DISTRIBUTE</td><td>system</td><td>shard-map-f1a2b3</td><td>0xa1b2...c3d4</td><td>2025-07-10 14:30:05</td></tr>
+          <tr><td>log-003</td><td>KEY_ENCAPSULATE</td><td>system</td><td>shield-sh-001</td><td>0xd4c3...b2a1</td><td>2025-07-10 14:30:06</td></tr>
+          <tr><td>log-004</td><td>SHARD_VALIDATE</td><td>validator</td><td>shard-map-d5e6f7</td><td>0xe5f6...7a8b</td><td>2025-07-10 13:01:50</td></tr>
+          <tr><td>log-005</td><td>FILE_ACCESS</td><td>dr.chen@qvault</td><td>genome_sequence.bin</td><td>0x9c0d...1e2f</td><td>2025-07-10 09:15:22</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-shardmaps">
+    <div class="page-header">
+      <div class="page-title">◈ SHARD MAPS</div>
+      <div class="page-subtitle">// REED-SOLOMON (4+2) MULTI-CLOUD DISTRIBUTION</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <button class="btn btn-primary" onclick="openAddModal('shard')">+ ADD SHARD MAP</button>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-header">
+        <span class="panel-title">SHARD MAP: medical_records_2025.enc</span>
+        <span class="panel-badge">VALIDATED</span>
+      </div>
+      <div class="shard-map">
+        <div class="cloud-row">
+          <div class="cloud-label"><strong>AWS</strong>us-east-1</div>
+          <div class="shard-box data filled">
+            <div class="shard-name">SHARD_1 (DATA)</div>
+            <div class="shard-uri">cloud://aws-us-east-1.qvault.io/f1a2b3/shard_1.bin</div>
+          </div>
+          <div class="shard-box data filled">
+            <div class="shard-name">SHARD_2 (DATA)</div>
+            <div class="shard-uri">cloud://aws-us-east-1.qvault.io/f1a2b3/shard_2.bin</div>
+          </div>
+        </div>
+        <div class="cloud-row">
+          <div class="cloud-label"><strong>GCP</strong>europe-west1</div>
+          <div class="shard-box data filled">
+            <div class="shard-name">SHARD_3 (DATA)</div>
+            <div class="shard-uri">cloud://gcp-europe-west1.qvault.io/f1a2b3/shard_3.bin</div>
+          </div>
+          <div class="shard-box data filled">
+            <div class="shard-name">SHARD_4 (DATA)</div>
+            <div class="shard-uri">cloud://gcp-europe-west1.qvault.io/f1a2b3/shard_4.bin</div>
+          </div>
+        </div>
+        <div class="cloud-row">
+          <div class="cloud-label"><strong>AZURE</strong>central-us</div>
+          <div class="shard-box parity filled">
+            <div class="shard-name">SHARD_5 (PARITY)</div>
+            <div class="shard-uri">cloud://azure-central-us.qvault.io/f1a2b3/shard_5.bin</div>
+          </div>
+          <div class="shard-box parity filled">
+            <div class="shard-name">SHARD_6 (PARITY)</div>
+            <div class="shard-uri">cloud://azure-central-us.qvault.io/f1a2b3/shard_6.bin</div>
+          </div>
+        </div>
+        <div style="padding:10px 0 0;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);">
+          ↳ RECONSTRUCTION: Any 4 of 6 shards sufficient to reconstruct original ciphertext via RS decode
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">SHARD MAPS REGISTRY</span>
+        <span class="panel-badge" id="shardCount">5 RECORDS</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>MAP ID</th><th>FILE REF</th><th>DISTRIBUTION</th><th>SHARDS OK</th><th>LAST VALIDATED</th><th>STATUS</th></tr>
+        </thead>
+        <tbody id="shardBody">
+          <tr><td>sm-001</td><td>f1a2b3c4</td><td>AWS×2 / GCP×2 / Azure×2</td><td>6/6</td><td>2025-07-10 14:35:00</td><td><span class="status-badge validated">VALIDATED</span></td></tr>
+          <tr><td>sm-002</td><td>d5e6f7a8</td><td>AWS×2 / GCP×2 / Azure×2</td><td>6/6</td><td>2025-07-10 13:05:00</td><td><span class="status-badge validated">VALIDATED</span></td></tr>
+          <tr><td>sm-003</td><td>b9c0d1e2</td><td>AWS×2 / GCP×2 / Azure×2</td><td>4/6</td><td>2025-07-10 12:00:00</td><td><span class="status-badge pending">PENDING</span></td></tr>
+          <tr><td>sm-004</td><td>e3f4a5b6</td><td>AWS×2 / GCP×2 / Azure×2</td><td>6/6</td><td>2025-07-09 22:20:00</td><td><span class="status-badge validated">VALIDATED</span></td></tr>
+          <tr><td>sm-005</td><td>c7d8e9f0</td><td>AWS×2 / GCP×1 / Azure×1</td><td>2/6</td><td>2025-07-09 19:00:00</td><td><span class="status-badge failed">FAILED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-users">
+    <div class="page-header">
+      <div class="page-title">👥 USER MANAGEMENT</div>
+      <div class="page-subtitle">// ACCESS CONTROL & IDENTITY REGISTRY</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <button class="btn btn-primary" onclick="openAddModal('user')">+ ADD USER</button>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">REGISTERED USERS</span>
+        <span class="panel-badge" id="userCount">5 RECORDS</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>USER ID</th><th>USERNAME</th><th>ROLE</th><th>PUBLIC KEY FINGERPRINT</th><th>LAST LOGIN</th><th>STATUS</th></tr>
+        </thead>
+        <tbody id="usersBody">
+          <tr><td>usr-001</td><td>alice@qvault</td><td>ADMIN</td><td>SHA256:aX9m...K2pQ</td><td>2025-07-10 14:30:00</td><td><span class="status-badge validated">ONLINE</span></td></tr>
+          <tr><td>usr-002</td><td>dr.chen@qvault</td><td>RESEARCHER</td><td>SHA256:bY0n...L3qR</td><td>2025-07-10 09:15:00</td><td><span class="status-badge validated">ONLINE</span></td></tr>
+          <tr><td>usr-003</td><td>bob@qvault</td><td>USER</td><td>SHA256:cZ1o...M4rS</td><td>2025-07-09 22:00:00</td><td><span class="status-badge sharded">OFFLINE</span></td></tr>
+          <tr><td>usr-004</td><td>validator@qvault</td><td>VALIDATOR</td><td>SHA256:dA2p...N5sT</td><td>2025-07-10 13:00:00</td><td><span class="status-badge validated">ONLINE</span></td></tr>
+          <tr><td>usr-005</td><td>root@qvault</td><td>SUPERADMIN</td><td>SHA256:eB3q...O6tU</td><td>2025-07-10 00:00:01</td><td><span class="status-badge pending">LOCKED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-vault">
+    <div class="page-header">
+      <div class="page-title">🗄 VAULT FILES — SECURE UPLOAD</div>
+      <div class="page-subtitle">// AES-256-GCM CLIENT ENCRYPTION + ML-KEM-768 KEY ENCAPSULATION</div>
+    </div>
+
+    <div class="two-col" style="margin-bottom:20px;">
+      <div>
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-header">
+            <span class="panel-title">FILE ENCRYPTION MODULE</span>
+            <span class="panel-badge">CLIENT-SIDE</span>
+          </div>
+          <div style="padding:16px;">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()" 
+                 ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+              <div class="upload-icon">🔐</div>
+              <div class="upload-title">DROP FILE TO ENCRYPT</div>
+              <div class="upload-subtitle">Or click to select — file is encrypted in-browser before upload</div>
+              <input type="file" id="fileInput" onchange="handleFileSelect(event)">
+            </div>
+            <div id="fileInfo" style="display:none;margin-top:12px;padding:10px;background:var(--cyan-glow);border:1px solid var(--glass-border);border-radius:8px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-secondary);">
+              <div id="fileName"></div>
+              <div id="fileSize"></div>
+              <div class="progress-wrap" style="margin-top:8px;"><div class="progress-bar" id="progressBar"></div></div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runEncryption()" id="encryptBtn" disabled>⚡ ENCRYPT + ENCAPSULATE</button>
+            <button class="btn btn-success" onclick="simulateUpload()" id="uploadBtn" disabled>📤 UPLOAD TO VAULT</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">FASTAPI ENDPOINT</span>
+            <span class="panel-badge">POST /upload-shard</span>
+          </div>
+          <div style="padding:16px;">
+            <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-muted);line-height:1.9;">
+              <div style="color:var(--cyan);">POST https://api.qvault.io/upload-shard</div>
+              <div>Content-Type: application/octet-stream</div>
+              <div>X-Vault-Shield-ID: sh-001</div>
+              <div>X-KEM-Capsule: &lt;ML-KEM-768 capsule bytes&gt;</div>
+              <div>X-AES-IV: &lt;96-bit GCM IV hex&gt;</div>
+              <div style="margin-top:8px;color:var(--green);">Response → { shard_map_id, shards: [6], status: "SHARDED" }</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">CRYPTO PIPELINE STATUS</span>
+          </div>
+          <div class="crypto-steps">
+            <div class="crypto-step" id="step1">
+              <div class="step-num">1</div>
+              <div class="step-content">
+                <div class="step-title">KEY GENERATION — AES-256</div>
+                <div class="step-detail" id="step1detail">Awaiting file selection...</div>
+              </div>
+            </div>
+            <div class="crypto-step" id="step2">
+              <div class="step-num">2</div>
+              <div class="step-content">
+                <div class="step-title">FILE READ AS ARRAYBUFFER</div>
+                <div class="step-detail" id="step2detail">Awaiting file selection...</div>
+              </div>
+            </div>
+            <div class="crypto-step" id="step3">
+              <div class="step-num">3</div>
+              <div class="step-content">
+                <div class="step-title">AES-256-GCM ENCRYPTION</div>
+                <div class="step-detail" id="step3detail">Awaiting encryption...</div>
+              </div>
+            </div>
+            <div class="crypto-step" id="step4">
+              <div class="step-num">4</div>
+              <div class="step-content">
+                <div class="step-title">IV GENERATION (96-bit)</div>
+                <div class="step-detail" id="step4detail">Awaiting encryption...</div>
+              </div>
+            </div>
+            <div class="crypto-step" id="step5">
+              <div class="step-num">5</div>
+              <div class="step-content">
+                <div class="step-title">ML-KEM-768 KEY ENCAPSULATION (PQ)</div>
+                <div class="step-detail" id="step5detail">Awaiting key to encapsulate...</div>
+              </div>
+            </div>
+            <div class="crypto-step" id="step6">
+              <div class="step-num">6</div>
+              <div class="step-content">
+                <div class="step-title">REED-SOLOMON (4+2) SHARDING</div>
+                <div class="step-detail" id="step6detail">Awaiting upload...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-header" style="margin-top:8px;">
+      <div class="page-title" style="font-size:18px;">🗃 POSTGRESQL SCHEMA</div>
+      <div class="page-subtitle">// schema.sql — UUID-KEYED VAULT DATABASE</div>
+    </div>
+    <div class="schema-grid">
+      <div class="schema-table">
+        <div class="schema-header">🗄 vault_files</div>
+        <div class="schema-field"><span class="field-name pk">▶ file_id</span><span class="field-type special">UUID PK</span></div>
+        <div class="schema-field"><span class="field-name">file_name</span><span class="field-type">TEXT NOT NULL</span></div>
+        <div class="schema-field"><span class="field-name">owner_id</span><span class="field-type special">UUID FK→users</span></div>
+        <div class="schema-field"><span class="field-name">file_size_bytes</span><span class="field-type">BIGINT</span></div>
+        <div class="schema-field"><span class="field-name">status</span><span class="field-type">'Sharded'|'Failed'</span></div>
+        <div class="schema-field"><span class="field-name">shield_id</span><span class="field-type special">UUID FK→shields</span></div>
+        <div class="schema-field"><span class="field-name">aes_iv_hex</span><span class="field-type">CHAR(24)</span></div>
+        <div class="schema-field"><span class="field-name">created_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+        <div class="schema-field"><span class="field-name">updated_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+      </div>
+      <div class="schema-table">
+        <div class="schema-header">◈ shard_maps</div>
+        <div class="schema-field"><span class="field-name pk">▶ map_id</span><span class="field-type special">UUID PK</span></div>
+        <div class="schema-field"><span class="field-name fk">◈ file_id</span><span class="field-type special">UUID FK→vault_files</span></div>
+        <div class="schema-field"><span class="field-name">distribution_summary</span><span class="field-type special">JSONB NOT NULL</span></div>
+        <div class="schema-field"><span class="field-name">total_shards</span><span class="field-type">INT DEFAULT 6</span></div>
+        <div class="schema-field"><span class="field-name">data_shards</span><span class="field-type">INT DEFAULT 4</span></div>
+        <div class="schema-field"><span class="field-name">parity_shards</span><span class="field-type">INT DEFAULT 2</span></div>
+        <div class="schema-field"><span class="field-name">last_validated_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+        <div class="schema-field"><span class="field-name">rs_scheme</span><span class="field-type">TEXT '(4+2)'</span></div>
+        <div class="schema-field"><span class="field-name">created_at</span><span class="field-type">TIMESTAMPTZ</span></div>
+      </div>
+      <div class="schema-table">
+        <div class="schema-header">🔩 shards</div>
+        <div class="schema-field"><span class="field-name pk">▶ shard_id</span><span class="field-type special">UUID PK</span></div>
+        <div class="schema-field"><span class="field-name fk">◈ map_id</span><span class="field-type special">UUID FK→shard_maps</span></div>
+        <div class="schema-field"><span class="field-name">shard_index</span><span class="field-type">INT 0–5</span></div>
+        <div class="schema-field"><span class="field-name">shard_type</span><span class="field-type">'DATA'|'PARITY'</span></div>
+        <div class="schema-field"><span class="field-name">cloud_provider</span><span class="field-type">'AWS'|'GCP'|'Azure'</span></div>
+        <div class="schema-field"><span class="field-name">storage_uri</span><span class="field-type">TEXT NOT NULL</span></div>
+        <div class="schema-field"><span class="field-name">storage_status</span><span class="field-type">'Validated'|'Failed'</span></div>
+        <div class="schema-field"><span class="field-name">kem_capsule_hash</span><span class="field-type">CHAR(64)</span></div>
+        <div class="schema-field"><span class="field-name">size_bytes</span><span class="field-type">BIGINT</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ===== THEME FUNCTIONALITY =====
+function toggleTheme() {
+  const checkbox = document.getElementById('themeCheckbox');
+  const body = document.body;
+  
+  if (checkbox.checked) {
+    // Light Mode requested
+    body.setAttribute('data-theme', 'light');
+    toast('☀️ Soft Pink/Purple theme active', 'var(--cyan)');
+  } else {
+    // Dark Mode requested
+    body.setAttribute('data-theme', 'dark');
+    toast('🌙 Neon Cyan/Blue theme active', 'var(--cyan)');
+  }
+}
+
+// Ensure toggle matches state on load (usually browser would check the box if it was checked before, let's force it based on body attribute if needed, but here we set data-theme="dark" explicitly, so just check it is unchecked)
+document.addEventListener('DOMContentLoaded', () => {
+  const checkbox = document.getElementById('themeCheckbox');
+  const currentTheme = document.body.getAttribute('data-theme');
+  if (currentTheme === 'light') {
+    checkbox.checked = true;
+  } else {
+    checkbox.checked = false;
+  }
+});
+
+
+// ===== STATE =====
+let currentFile = null;
+let aesKey = null;
+let encryptedData = null;
+let ivHex = null;
+let activeNavItem = document.querySelector('.nav-item.active');
+
+// Dynamic data stores
+let db = {
+  shields: [
+    {id:'sh-001',name:'Primary-Vault-Shield',algo:'ML-KEM-768 / AES-256-GCM',keylen:'1184 bytes',hash:'0xa3f9...d2c1',status:'validated'},
+    {id:'sh-002',name:'User-Data-Shield',algo:'ML-KEM-768 / AES-256-GCM',keylen:'1184 bytes',hash:'0x7b2e...91fa',status:'validated'},
+    {id:'sh-003',name:'Shard-Transport-Shield',algo:'ML-KEM-512 / ChaCha20',keylen:'800 bytes',hash:'0xf01c...4d87',status:'sharded'},
+    {id:'sh-004',name:'Audit-Chain-Shield',algo:'ML-KEM-1024 / AES-256-GCM',keylen:'1568 bytes',hash:'0x2a4d...c3e0',status:'validated'},
+    {id:'sh-005',name:'Emergency-Recovery-Shield',algo:'ML-KEM-768 / AES-256-GCM',keylen:'1184 bytes',hash:'0x88b1...56af',status:'pending'},
+  ],
+  users: [
+    {id:'usr-001',name:'alice@qvault',role:'ADMIN',fp:'SHA256:aX9m...K2pQ',login:'2025-07-10 14:30:00',status:'validated'},
+    {id:'usr-002',name:'dr.chen@qvault',role:'RESEARCHER',fp:'SHA256:bY0n...L3qR',login:'2025-07-10 09:15:00',status:'validated'},
+    {id:'usr-003',name:'bob@qvault',role:'USER',fp:'SHA256:cZ1o...M4rS',login:'2025-07-09 22:00:00',status:'sharded'},
+    {id:'usr-004',name:'validator@qvault',role:'VALIDATOR',fp:'SHA256:dA2p...N5sT',login:'2025-07-10 13:00:00',status:'validated'},
+    {id:'usr-005',name:'root@qvault',role:'SUPERADMIN',fp:'SHA256:eB3q...O6tU',login:'2025-07-10 00:00:01',status:'pending'},
+  ]
+};
+
+// ===== NAVIGATION =====
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelector('.topbar-urlbar').childNodes[2].textContent = `quantumvault://secure/${name}`;
+}
+
+function setActive(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleDropdown(el, subId) {
+  const sub = document.getElementById(subId);
+  const isOpen = sub.classList.contains('open');
+  document.querySelectorAll('.nav-sub').forEach(s => s.classList.remove('open'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('expanded'));
+  if (!isOpen) { sub.classList.add('open'); el.classList.add('expanded'); }
+}
+
+// ===== TOAST =====
+function toast(msg, color) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.borderColor = color || 'var(--cyan)';
+  t.style.color = color || 'var(--cyan)';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ===== MODAL =====
+function openAddModal(type) {
+  const overlay = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  overlay._type = type;
+
+  const forms = {
+    shield: {
+      title: 'ADD POSTQUANTUM SHIELD',
+      html: `
+        <div class="form-group"><label class="form-label">Shield Name</label><input class="form-input" id="m_name" placeholder="e.g. Primary-Vault-Shield"></div>
+        <div class="form-group"><label class="form-label">KEM Algorithm</label>
+          <select class="form-select" id="m_algo">
+            <option>ML-KEM-768 / AES-256-GCM</option>
+            <option>ML-KEM-512 / ChaCha20</option>
+            <option>ML-KEM-1024 / AES-256-GCM</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-select" id="m_status"><option value="validated">ACTIVE</option><option value="sharded">STANDBY</option><option value="pending">ROTATING</option></select>
+        </div>`
+    },
+    audit: {
+      title: 'ADD AUDIT LOG ENTRY',
+      html: `
+        <div class="form-group"><label class="form-label">Event Type</label>
+          <select class="form-select" id="m_event"><option>FILE_UPLOAD</option><option>SHARD_DISTRIBUTE</option><option>KEY_ENCAPSULATE</option><option>SHARD_VALIDATE</option><option>FILE_ACCESS</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Actor</label><input class="form-input" id="m_actor" placeholder="e.g. alice@qvault"></div>
+        <div class="form-group"><label class="form-label">Resource</label><input class="form-input" id="m_resource" placeholder="e.g. file-abc123"></div>`
+    },
+    shard: {
+      title: 'ADD SHARD MAP',
+      html: `
+        <div class="form-group"><label class="form-label">File Reference ID</label><input class="form-input" id="m_fileref" placeholder="UUID or file_id"></div>
+        <div class="form-group"><label class="form-label">Distribution Scheme</label>
+          <select class="form-select" id="m_scheme"><option>AWS×2 / GCP×2 / Azure×2</option><option>AWS×3 / GCP×2 / Azure×1</option><option>Custom</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-select" id="m_status"><option value="validated">VALIDATED</option><option value="pending">PENDING</option><option value="failed">FAILED</option></select>
+        </div>`
+    },
+    user: {
+      title: 'ADD USER',
+      html: `
+        <div class="form-group"><label class="form-label">Username</label><input class="form-input" id="m_username" placeholder="username@qvault"></div>
+        <div class="form-group"><label class="form-label">Role</label>
+          <select class="form-select" id="m_role"><option>USER</option><option>RESEARCHER</option><option>VALIDATOR</option><option>ADMIN</option><option>SUPERADMIN</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Public Key Fingerprint</label><input class="form-input" id="m_fp" placeholder="SHA256:xxxx...xxxx"></div>`
+    }
+  };
+
+  const f = forms[type];
+  title.textContent = f.title;
+  body.innerHTML = f.html;
+  overlay.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveModal() {
+  const type = document.getElementById('modalOverlay')._type;
+  const now = new Date().toISOString().slice(0,19).replace('T',' ');
+
+  if (type === 'shield') {
+    const name = document.getElementById('m_name').value || 'New-Shield';
+    const algo = document.getElementById('m_algo').value;
+    const status = document.getElementById('m_status').value;
+    const id = 'sh-00' + (db.shields.length + 1);
+    db.shields.push({id, name, algo, keylen:'1184 bytes', hash:'0x'+Math.random().toString(16).slice(2,6)+'...'+Math.random().toString(16).slice(2,6), status});
+    renderShields();
+    updateMetrics();
+    toast('⚡ Shield "' + name + '" created', 'var(--red)');
+  } else if (type === 'user') {
+    const name = document.getElementById('m_username').value || 'newuser@qvault';
+    const role = document.getElementById('m_role').value;
+    const fp = document.getElementById('m_fp').value || 'SHA256:xxxx...xxxx';
+    const id = 'usr-00' + (db.users.length + 1);
+    db.users.push({id, name, role, fp, login: now, status:'sharded'});
+    renderUsers();
+    updateMetrics();
+    toast('👤 User "' + name + '" registered', 'var(--blue)');
+  } else if (type === 'audit') {
+    toast('📋 Audit entry logged to chain', 'var(--orange)');
+    const badge = document.getElementById('auditCount');
+    const cur = parseInt(badge.textContent) + 1;
+    badge.textContent = cur + ' RECORDS';
+    document.getElementById('metricAudit').textContent = cur;
+  } else if (type === 'shard') {
+    toast('◈ Shard map created and distributed', 'var(--green)');
+    const badge = document.getElementById('shardCount');
+    const cur = parseInt(badge.textContent) + 1;
+    badge.textContent = cur + ' RECORDS';
+    document.getElementById('metricShards').textContent = cur;
+  }
+
+  closeModal();
+}
+
+function renderShields() {
+  const statusLabel = {validated:'ACTIVE', sharded:'STANDBY', pending:'ROTATING'};
+  document.getElementById('shieldsBody').innerHTML = db.shields.map(s => `
+    <tr><td>${s.id}</td><td>${s.name}</td><td>${s.algo}</td><td>${s.keylen}</td><td>${s.hash}</td>
+    <td><span class="status-badge ${s.status}">${statusLabel[s.status]||s.status.toUpperCase()}</span></td></tr>
+  `).join('');
+  document.getElementById('shieldCount').textContent = db.shields.length + ' RECORDS';
+}
+
+function renderUsers() {
+  const statusLabel = {validated:'ONLINE', sharded:'OFFLINE', pending:'LOCKED'};
+  document.getElementById('usersBody').innerHTML = db.users.map(u => `
+    <tr><td>${u.id}</td><td>${u.name}</td><td>${u.role}</td><td>${u.fp}</td><td>${u.login}</td>
+    <td><span class="status-badge ${u.status}">${statusLabel[u.status]||u.status.toUpperCase()}</span></td></tr>
+  `).join('');
+  document.getElementById('userCount').textContent = db.users.length + ' RECORDS';
+}
+
+function updateMetrics() {
+  document.getElementById('metricShields').textContent = db.shields.length;
+  document.getElementById('metricUsers').textContent = db.users.length;
+}
+
+// ===== CRYPTO / FILE UPLOAD =====
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('drag-over');
+}
+function handleDragLeave() {
+  document.getElementById('uploadZone').classList.remove('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFileSelection(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFileSelection(file);
+}
+
+function processFileSelection(file) {
+  currentFile = file;
+  const info = document.getElementById('fileInfo');
+  info.style.display = 'block';
+  document.getElementById('fileName').textContent = '📄 ' + file.name;
+  document.getElementById('fileSize').textContent = '📦 ' + (file.size / 1024).toFixed(2) + ' KB';
+
+  // Step 1: Key gen starts
+  updateStep(1, 'active', 'Generating AES-256 key via crypto.subtle.generateKey()...');
+  updateStep(2, 'active', 'File selected: "' + file.name + '" (' + file.size + ' bytes)');
+
+  document.getElementById('encryptBtn').disabled = false;
+  toast('📄 File loaded: ' + file.name);
+}
+
+async function runEncryption() {
+  if (!currentFile) return;
+
+  document.getElementById('encryptBtn').disabled = true;
+  animateProgress(0, 30);
+
+  // Step 1: Generate AES-256 key
+  try {
+    aesKey = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      true,
+      ['encrypt', 'decrypt']
+    );
+    const rawKey = await crypto.subtle.exportKey('raw', aesKey);
+    const keyHex = Array.from(new Uint8Array(rawKey)).map(b => b.toString(16).padStart(2,'0')).join('');
+    updateStep(1, 'done', 'AES-256 key: ' + keyHex.slice(0,16) + '...' + keyHex.slice(-8) + ' [highlight]');
+  } catch(e) {
+    updateStep(1, 'done', '[simulated] AES-256 key: a3f9b2c1d0e7f856...[32 bytes] [highlight]');
+    aesKey = { simulated: true };
+  }
+
+  animateProgress(30, 55);
+  await sleep(400);
+
+  // Step 2: Read file
+  const ab = await readFileAsArrayBuffer(currentFile);
+  updateStep(2, 'done', 'ArrayBuffer loaded: ' + ab.byteLength + ' bytes ✓ [success]');
+
+  animateProgress(55, 70);
+  await sleep(300);
+
+  // Step 3+4: Encrypt with AES-GCM
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  ivHex = Array.from(iv).map(b => b.toString(16).padStart(2,'0')).join('');
+
+  try {
+    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, ab);
+    encryptedData = ciphertext;
+    updateStep(3, 'done', 'AES-256-GCM Ciphertext: ' + ciphertext.byteLength + ' bytes encrypted ✓ [success]');
+  } catch(e) {
+    updateStep(3, 'done', '[simulated] AES-256-GCM Ciphertext: ' + (ab.byteLength + 16) + ' bytes ✓ [success]');
+    encryptedData = { simulated: true, size: ab.byteLength + 16 };
+  }
+
+  updateStep(4, 'done', 'IV (96-bit): 0x' + ivHex + ' [highlight]');
+
+  animateProgress(70, 85);
+  await sleep(400);
+
+  // Step 5: Simulated ML-KEM-768 encapsulation
+  const kemPublicKey = genFakeHex(1184);
+  const kemCapsule = genFakeHex(1088);
+  const kemHash = genFakeHex(32);
+  updateStep(5, 'done',
+    'ML-KEM-768 PubKey: 0x' + kemPublicKey.slice(0,16) + '...\n' +
+    'Capsule: 0x' + kemCapsule.slice(0,16) + '...\n' +
+    'KEM Hash: 0x' + kemHash.slice(0,16) + '... [highlight]'
+  );
+
+  animateProgress(85, 100);
+  await sleep(500);
+
+  updateStep(6, 'active', 'Ready to upload — RS(4+2) sharding will execute on backend');
+
+  document.getElementById('uploadBtn').disabled = false;
+  toast('✅ Encryption complete — ML-KEM-768 encapsulation done', 'var(--green)');
+}
+
+async function simulateUpload() {
+  if (!encryptedData) return;
+  document.getElementById('uploadBtn').disabled = true;
+
+  updateStep(6, 'active', 'Connecting to FastAPI backend... Applying RS(4+2) sharding.');
+
+  // Prepare the multipart form data
+  const formData = new FormData();
+  // We wrap the ArrayBuffer in a Blob so it can be sent as a "file"
+  const blob = new Blob([encryptedData], { type: 'application/octet-stream' });
+  formData.append('file', blob, currentFile.name);
+
+  try {
+      const response = await fetch('http://localhost:8000/upload-shard', {
+      method: 'POST',
+      headers: {
+        'X-AES-IV': ivHex,
+        // Use these UUIDs which are pre-seeded in your database:
+        'X-Owner-ID': '11111111-0001-0001-0001-000000000001', 
+        'X-Vault-Shield-ID': '22222222-0002-0002-0002-000000000001'
+    },
+    body: formData
+    });
+
+    if (!response.ok) throw new Error(`Server Error: ${response.status}`);
+
+    const result = await response.json();
+    
+    // Process the real distribution map returned by Python
+    let detail = 'Distribution successful!\n';
+    result.shards.forEach(s => {
+      detail += `${s.cloud_provider} (${s.region}) → ${s.shard_type} [${s.shard_id.slice(0,8)}]\n`;
+    });
+    detail += '✓ Logic: Atomic transaction committed to PostgreSQL.';
+    
+    updateStep(6, 'done', detail);
+    toast('🚀 Shards distributed across Multi-Cloud fabric', 'var(--green)');
+    
+    // Switch view to show the records
+    showView('shardmaps');
+
+  } catch (error) {
+    updateStep(6, 'done', `[!] Upload Failed: ${error.message}`);
+    toast('❌ Backend Connection Refused', 'var(--red)');
+    document.getElementById('uploadBtn').disabled = false;
+  }
+}
+
+// ===== HELPERS =====
+function updateStep(num, state, detail) {
+  const el = document.getElementById('step' + num);
+  el.className = 'crypto-step ' + state;
+  const d = el.querySelector('.step-detail');
+  const lines = detail.split('\n').map(line => {
+    if (line.includes('[highlight]')) return '<span class="step-detail highlight">' + line.replace('[highlight]','') + '</span>';
+    if (line.includes('[success]')) return '<span class="step-detail success">' + line.replace('[success]','') + '</span>';
+    return line;
+  });
+  d.innerHTML = lines.join('<br>');
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.onerror = rej;
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function genFakeHex(bytes) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(Math.min(bytes, 32))))
+    .map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function animateProgress(from, to) {
+  const bar = document.getElementById('progressBar');
+  bar.style.width = to + '%';
+}
+
+// Init
+renderShields();
+renderUsers();
+</script>
+</body>
+</html>

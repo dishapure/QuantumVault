@@ -1,0 +1,18 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    container_name: qvault_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: qvault_admin
+      POSTGRES_PASSWORD: secure_password123
+      POSTGRES_DB: quantumvault
+    ports:
+      - "5432:5432"
+    volumes:
+      - qvault_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+volumes:
+  qvault_data:
